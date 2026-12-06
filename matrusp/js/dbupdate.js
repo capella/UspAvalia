@@ -19,7 +19,7 @@ self.addProgress = function(prog) {
 // etagKey is still current. Returns null when there is nothing new.
 async function fetchIfChanged(url, etagKey) {
   var etag = await matruspDB.metadata.get(etagKey);
-  var response = await fetch(url, etag ? {headers: {'If-None-Match': etag}} : {});
+  var response = await fetchWithTimeout(url, etag ? {headers: {'If-None-Match': etag}} : {});
 
   if(response.status == 304) return null;
   if(!response.ok) throw new Error(`Server returned code ${response.status} for ${url}`);

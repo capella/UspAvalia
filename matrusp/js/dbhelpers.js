@@ -183,6 +183,19 @@ matruspDB.version(3).stores({
   details: "&codigo"
 });
 
+var API_TIMEOUT = 15000; // Milliseconds to wait for an answer from the API
+
+/**
+ * fetch() that gives up after API_TIMEOUT. Without it, a request on a stalled
+ * connection never settles and whatever waits for it hangs with no feedback.
+ */
+function fetchWithTimeout(url, options) {
+  var controller = new AbortController();
+  var timeout = setTimeout(() => controller.abort(), API_TIMEOUT);
+  return fetch(url, Object.assign({signal: controller.signal}, options))
+    .finally(() => clearTimeout(timeout));
+}
+
 var LECTURE_INFO_MAX_CODES = 100; // Limit of codes per request accepted by the API
 var lectureInfoBatch = null;
 
@@ -215,7 +228,7 @@ async function fetchLecturesInfo(codes) {
   try {
     for(var i = 0; i < codes.length; i += LECTURE_INFO_MAX_CODES) {
       var query = codes.slice(i, i + LECTURE_INFO_MAX_CODES).map(encodeURIComponent).join(',');
-      var response = await fetch(`/api/matrusp/disciplines?codes=${query}`);
+      var response = await fetchWithTimeout(`/api/matrusp/disciplines?codes=${query}`);
       if(!response.ok) throw new Error(`Server returned code ${response.status} for lecture details`);
       (await response.json()).forEach(lecture => lectures[lecture.codigo] = lecture);
     }

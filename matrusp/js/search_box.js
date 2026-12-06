@@ -221,7 +221,10 @@ SearchBox.prototype.eventKey = function(e) {
  */
 SearchBox.prototype.addToPlan = async function(lecture) {
   // Search results come from the search index: get the full lecture details
+  var loadingBanner = setTimeout(() => ui.showBanner(`Carregando ${lecture.codigo}...`), 500);
   lecture = await fetchLectureInfo(lecture.codigo).catch(e => null);
+  clearTimeout(loadingBanner);
+  ui.closeBanner();
   if(!lecture) {
     ui.showBanner('Não foi possível carregar a disciplina. Verifique sua conexão e tente novamente.', 4000);
     return;

@@ -63,6 +63,13 @@ func StaticFileHeaders(next http.Handler) http.Handler {
 			}
 		}
 
+		if strings.HasPrefix(r.URL.Path, "/matrusp/") {
+			// MatrUSP file names are not versioned: make the browser check
+			// for a newer version on every load (a cheap 304 when unchanged)
+			// so that a deploy never leaves it with a mix of old and new files.
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+
 		next.ServeHTTP(w, r)
 	})
 }
