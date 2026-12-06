@@ -1,104 +1,36 @@
-var CACHE_NAME = "Matrusp-v2"; // Increment version to invalidate old cache
+// MatrUSP no longer uses a service worker: the browser's HTTP cache is enough,
+// and it does not serve an outdated version of the app after a deploy.
+//
+// This file only exists to remove the service worker that earlier versions
+// installed. Browsers that have it fetch this script on their next visit. It
+// then:
+//
+//  1. downloads again every file the old service worker had cached. Those
+//     files used to be served without cache headers, so the browser's HTTP
+//     cache may keep using its old copies for a while; without this step the
+//     page would run a mix of old and new files.
+//  2. deletes the old caches and unregisters itself.
+//  3. reloads the open pages, which now come from the network.
+//
+// It can be deleted once old installations are no longer a concern.
 
-self.recentFetches = [];
+self.addEventListener('install', () => self.skipWaiting());
 
-//Lista de diretórios que obedecem o padrão Cache-Update-Refresh.
-//Endereços não presentes nessas listas serão buscados da rede sempre
-self.CURDirs = [
-  "/",
-  "/matrusp.webmanifest",
-  "/js/.+",
-  "/styles/.+",
-  "/images/.+"
-  ].map(dir => new RegExp(`^${self.location.origin}.+${dir}$`));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  var cacheNames = await self.caches.keys();
 
-//Lista de diretórios que seguem o modelo Network-Cache
-self.NCDirs = [
-  "/data/.+" //Identificadores baixados não mostrarão mensagem de atualização
-].map(dir => new RegExp(`^${self.location.origin}.+${dir}$`));
-
-self.addEventListener('install', e => {self.skipWaiting(); }) // Ativar o SW imediatamente
-
-self.addEventListener('fetch', e => {
-  // Responder a um fetch com uma resposta do cache(se o diretório estiver na lista)
-  if(self.CURDirs.some(dir => dir.test(e.request.url))) {
-    e.respondWith(cacheUpdateRefresh(e.request.clone())); //Envia mensagem de atualização ao cliente
-  }
-  else if(self.NCDirs.some(dir => dir.test(e.request.url))) {
-    e.respondWith(networkCache(e.request.clone())); //Não envia mensagem de atualização
-  }
-
-  // Senão, responder com um pedido para a rede
-  else e.respondWith(fetch(e.request.clone()));
-});
-
-function cacheUpdateRefresh(request) {
-  return self.caches.open(CACHE_NAME).then(cache => cache.match(request).then(response => {
-    if(!response) {
-      // Se o pedido não for encontrado em cache, retornar da network e colocar o resultado em cache
-      var fetchPromise = fetch(request);
-      fetchPromise.then(async newresponse => {
-        newresponse = newresponse.clone();
-        cache = await self.caches.open(CACHE_NAME);
-        cache.put(request,newresponse);
-      });
-      return fetchPromise;
-    }
-
-    // Se o pedido for encontrado em cache, fazer um pedido para a rede e colocar em cache, mas retornar a resposta do cache
-    //  antes que ele seja concluido. Enviar o ETag da resposta salva para evitar baixar conteúdo repetido.
-    var etag = response.headers.get("ETag");
-    var promise = fetch(request.url, {method: 'GET', headers: {'If-None-Match': etag ? etag.replace('-gzip','') : ''}}).then(async newresponse => {
-      if(newresponse.ok) {
-        // Only send refresh message if ETag actually changed
-        var newEtag = newresponse.headers.get("ETag");
-        var shouldRefresh = !etag || (newEtag && newEtag !== etag);
-
-        cache = await self.caches.open(CACHE_NAME);
-        cache.put(request,newresponse);
-
-        if(shouldRefresh) {
-          sendRefreshMessage();
-        }
-      }
-    }).catch(e => {});
-    self.recentFetches.push(promise);
-    return response;
-  }));
-}
-
-function sendRefreshMessage() {
-  //Esperar 1s para enviar a mensagem ao cliente, para evitar que seja enviada antes de a UI estar carregada
-  //Verificar se após 1s ainda existe algum fetch pendente, e esperar
-  if(self.refreshTimeout) clearTimeout(self.refreshTimeout);
-  self.refreshTimeout = setTimeout(() => self.clients.matchAll().then(clients => {
-    Promise.all(self.recentFetches).then(() => {
-      clients.forEach(client => {
-        client.postMessage('refresh');
-      });
-    });
-    self.recentFetches = [];
-  }),1000);
-}
-
-async function networkCache(request) {
-  var cacheResponse = await self.caches.open(CACHE_NAME).then(cache => cache.match(request));
-
-  //Tentar obter a resposta da rede, se não conseguir, retornar a do cache
-  try {
-    var etag = cacheResponse ? cacheResponse.headers.get("ETag") : null;
-    var netResponse = await fetch(request.url, {method: 'GET', headers: {'If-None-Match': etag ? etag.replace('-gzip','') : ''}});
-    if(netResponse.ok) {
-      await self.caches.open(CACHE_NAME).then(cache => cache.put(request,netResponse.clone()));
-      return netResponse;
-    }
-    else return cacheResponse;
+  for (var name of cacheNames) {
+    var cache = await self.caches.open(name);
+    var requests = await cache.keys();
+    // cache: 'reload' ignores the HTTP cache and replaces what it has stored
+    await Promise.all(requests.map(request =>
+      fetch(request.url, {cache: 'reload'}).catch(e => {})
+    ));
+    await self.caches.delete(name);
   }
 
-  //Caso ocorra algum erro, retornar a resposta do cache. Se não houver, propagar o erro
-  catch(e) {
-    if(cacheResponse)
-      return cacheResponse;
-    else throw e;
-  }
-}
+  await self.registration.unregister();
+
+  var clients = await self.clients.matchAll({type: 'window'});
+  clients.forEach(client => client.navigate(client.url));
+})()));

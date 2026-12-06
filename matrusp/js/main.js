@@ -1,8 +1,12 @@
+// Earlier versions installed a service worker. Remove it, along with its
+// caches, in case it is still around (see serviceworker.js).
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('serviceworker.js');
-  navigator.serviceWorker.addEventListener('message', e => {
-    ui.showBanner("Uma atualização está disponível. <a href=''>Atualize a página</a> para aplicar.");
-  });
+  navigator.serviceWorker.getRegistrations()
+    .then(registrations => registrations.forEach(registration => registration.unregister()))
+    .catch(e => {});
+  if (window.caches) {
+    caches.keys().then(names => names.forEach(name => caches.delete(name))).catch(e => {});
+  }
 }
 
 var dbworker = new Worker("js/dbupdate.js");

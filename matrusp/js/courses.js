@@ -32,12 +32,15 @@ function CourseBox() {
 
   //Add lectures when acceptButton is clicked
   this.acceptButton.addEventListener('click', e => {
+    // Nothing to load when the unit has no course (or none is selected yet)
+    if(!this.selectedCourse || !this.selectedCourse.periodos[this.periodSelect.value]) return;
+
     var lecturePromises = this.selectedCourse.periodos[this.periodSelect.value].map(async lectureInfo => {
       var baseLecture = {code: lectureInfo.codigo, selected: (lectureInfo.tipo == 'obrigatoria' || this.optativeCheck.checked)};
       if(['noturno','diurno','matutino','vespertino'].indexOf(this.selectedCourse.periodo) == -1) return baseLecture; //Fallback for course timeframe info
 
-      //Get lectures from DB
-      var lecture = await matruspDB.lectures.get(lectureInfo.codigo);
+      //Get lecture details from the API
+      var lecture = await fetchLectureInfo(lectureInfo.codigo).catch(e => null);
       if(!lecture) return baseLecture;
 
       var classrooms = [];
@@ -218,11 +221,10 @@ CourseBox.prototype.appendLectures = async function(parent, lectures) {
 
   //Await for the lecture info from the DB and create a div for each, then append
   return await Promise.all(lectures.map(async lectureInfo => {
+    //The search index only has lectures with current offerings
     var lecture = await matruspDB.lectures.get(lectureInfo.codigo);
-    if(lecture)
-        return createAndAppendChild(fragment, 'div', {
-          'innerHTML': `${lecture.codigo} - ${lecture.nome}` + 
-            ((lecture.turmas.length) ? '' : ' (sem oferecimento)') +
+    return createAndAppendChild(fragment, 'div', {
+          'innerHTML': (lecture ? `${lecture.codigo} - ${lecture.nome}` : `${lectureInfo.codigo} (sem oferecimento)`) +
             ((lectureInfo.tipo == 'optativa_livre')? ' (optativa livre)': '') + 
             ((lectureInfo.tipo == 'optativa_eletiva')? ' (optativa eletiva)': ''),
           'class': 'course-lecture' + ((lectureInfo.tipo != "obrigatoria")? ' course-lecture-optative' + 

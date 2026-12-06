@@ -35,3 +35,6 @@
         'modules/overlay/_share.scss',
         'modules/overlay/_print.scss',
         'modules/_animations.scss';
+
+// 5. Small screens (must come last: it overrides layouts and modules)
+@import 'layout/_mobile.scss';

@@ -219,7 +219,17 @@ SearchBox.prototype.eventKey = function(e) {
 /**
  * Add lecture to the active plan
  */
-SearchBox.prototype.addToPlan = function(lecture) {
+SearchBox.prototype.addToPlan = async function(lecture) {
+  // Search results come from the search index: get the full lecture details
+  var loadingBanner = setTimeout(() => ui.showBanner(`Carregando ${lecture.codigo}...`), 500);
+  lecture = await fetchLectureInfo(lecture.codigo).catch(e => null);
+  clearTimeout(loadingBanner);
+  ui.closeBanner();
+  if(!lecture) {
+    ui.showBanner('Não foi possível carregar a disciplina. Verifique sua conexão e tente novamente.', 4000);
+    return;
+  }
+
   var numberOfLectures = state.activePlan.lectures.length;
 
   /*for (var i = 0; i < state.activePlan.lectures.length; i++) {
@@ -451,6 +461,9 @@ SearchBox.prototype.search = function(searchArgs) {
 }
 
 SearchBox.prototype.setLoadingMessage = function() {
+  // Only one pending message at a time: a timer left behind by a previous
+  // keystroke would replace the results with the loading message
+  if(this.loadingTimeout) clearTimeout(this.loadingTimeout);
   this.loadingTimeout = setTimeout(() => {
     this.searchResultBox.innerHTML = '<div class="search-result loading-result">Carregando...<div class="search-result-subtitle">Isso deve demorar alguns segundos</div></div>';
   }, 200);

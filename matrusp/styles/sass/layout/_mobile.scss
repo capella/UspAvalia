@@ -1,0 +1,549 @@
+//
+//
+// Mobile Layout
+// =============
+//
+// Overrides for phone-sized screens. Imported last so that it wins over the
+// layout and module rules without having to raise their specificity.
+//
+// On a phone the page is a single column that scrolls as a whole:
+//
+//   search box
+//   time table (all week days fit, no sideways scrolling)
+//   combinations
+//   lecture list (grows with its content instead of scrolling inside)
+//   plan tabs
+//   credits
+//
+// Text inputs and selects use 16px so that iOS does not zoom the page when
+// they get focus, and everything that can be tapped is at least ~44px.
+//
+//
+
+$mobile-breakpoint: 720px;
+$mobile-gutter: 8px;
+$mobile-touch-size: 44px;
+$mobile-input-font-size: 16px;
+$mobile-search-box-height: $mobile-touch-size;
+
+@media only screen and (max-width: $mobile-breakpoint) {
+
+  // Base layout
+  // -----------
+
+  #main {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    padding: 0 $mobile-gutter;
+  }
+
+  // The explorer's children become items of #main, so that the search box
+  // can sit above the time table while the lecture list stays below it.
+  #lecture-explorer {
+    display: contents;
+  }
+
+  #search-and-add {
+    order: 1;
+    margin: 12px 0 0;
+  }
+
+  #lecture-schedule {
+    order: 2;
+    flex: 0 0 auto;
+    min-height: 0;
+    margin: 8px 0 12px;
+  }
+
+  #accordion-window {
+    order: 3;
+    flex: 0 0 auto;
+    height: auto;
+  }
+
+  #plans-wrapper {
+    order: 4;
+  }
+
+  #explorer-footer {
+    order: 5;
+  }
+
+  footer {
+    margin-top: 8px;
+  }
+
+  // Header
+  // ------
+
+  header #header-content {
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    padding-left: $mobile-gutter;
+  }
+
+  #logo-wrapper {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  #logo {
+    font-size: 22px;
+  }
+
+  #icons {
+    white-space: nowrap;
+
+    .header-button {
+      min-width: $mobile-touch-size;
+    }
+
+    .header-button-separator {
+      width: 4px;
+    }
+  }
+
+  #msg-banner #msg-banner-close {
+    width: $mobile-touch-size;
+  }
+
+  // Time table
+  // ----------
+
+  #time-table {
+    overflow-x: hidden;
+  }
+
+  .column {
+    height: 440px;
+  }
+
+  // Share the width between the visible days instead of keeping a minimum
+  // column width that pushes Friday off the screen.
+  .column:not(.time) {
+    flex: 1 1 0;
+
+    .column-content-wrapper {
+      margin: 0 2px;
+    }
+  }
+
+  .column.hidden {
+    flex: 0 0 0;
+  }
+
+  .column-header {
+    font-size: 12px;
+    line-height: 20px;
+  }
+
+  // Bigger tap area for the tiny "fit time table" button
+  .column.time .column-header {
+    overflow: visible;
+
+    #fit-time-table-button {
+      position: relative;
+
+      &:after {
+        position: absolute;
+        top: -12px;
+        bottom: -12px;
+        left: -8px;
+        right: -16px;
+        content: '';
+      }
+    }
+  }
+
+  .lecture-code {
+    font-size: 12px;
+  }
+
+  .timespan {
+    font-size: 11px;
+  }
+
+  // Nothing to choose from: do not show an empty strip with two arrows
+  #combination-controller:has(#combination-track:empty) {
+    display: none;
+  }
+
+  #combination-controller {
+    margin-top: 8px;
+  }
+
+  #combination-track {
+    height: 80px;
+  }
+
+  .combination {
+    width: 80px;
+  }
+
+  .combination-paddle {
+    flex-basis: $mobile-touch-size;
+  }
+
+  // Search
+  // ------
+
+  #search {
+    height: $mobile-search-box-height;
+    padding: 0 12px;
+    font-size: $mobile-input-font-size;
+    border-radius: 4px;
+  }
+
+  #search-result-box {
+    top: $mobile-search-box-height - 1px;
+    max-height: 50vh;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .search-result.lecture-info {
+    padding: 10px 12px;
+    font-size: 14px;
+
+    .lecture-info-description {
+      font-size: 12px;
+    }
+  }
+
+  .search-result.empty-result,
+  .search-result.loading-result {
+    font-size: 14px;
+  }
+
+  #search-summary-wrapper {
+    align-items: center;
+    min-height: 36px;
+    font-size: 13px;
+  }
+
+  #search-options-summary {
+    padding: 8px 0;
+  }
+
+  #search-options-clear {
+    font-size: 13px;
+
+    &.show-options,
+    &.show-search {
+      padding: 10px 4px;
+    }
+  }
+
+  #search-options {
+    grid-gap: 8px;
+    font-size: 13px;
+
+    &.show {
+      padding-bottom: 8px;
+    }
+
+    grid-template-columns: 1fr 1fr;
+
+    select {
+      height: 40px;
+      font-size: $mobile-input-font-size;
+    }
+
+    // In the markup this label comes after its select
+    #department-select-label {
+      display: flex;
+      flex-direction: column-reverse;
+      grid-column: 1/-1;
+    }
+  }
+
+  #search-options-timeframes {
+    label {
+      display: inline-block;
+      padding: 8px 6px;
+    }
+
+    input {
+      width: 18px;
+      height: 18px;
+      margin: 0 6px 0 0;
+      vertical-align: middle;
+    }
+  }
+
+  // Lecture list
+  // ------------
+
+  // The list grows with its content and the page scrolls, instead of a
+  // small scrolling area inside a scrolling page.
+  #accordion {
+    height: auto;
+    overflow: visible;
+
+    .lecture-info {
+      // Lecture.open() scrolls the lecture into view: keep it clear of the
+      // sticky header.
+      scroll-margin-top: 60px;
+      font-size: 13px;
+
+      .lecture-info-header {
+        min-height: $mobile-touch-size;
+
+        .lecture-info-checkbox {
+          width: 20px;
+          height: 20px;
+          margin: 0 10px 0 4px;
+        }
+
+        .lecture-info-handle {
+          padding: 12px 6px;
+          margin: 0;
+        }
+
+        .lecture-info-delete {
+          width: $mobile-touch-size;
+          height: $mobile-touch-size;
+          padding: 0;
+          line-height: $mobile-touch-size;
+          text-align: center;
+        }
+
+        .lecture-info-code {
+          font-size: 15px;
+        }
+
+        .lecture-info-name {
+          font-size: 14px;
+        }
+      }
+
+      .lecture-info-description,
+      .lecture-classrooms {
+        padding: 4px 12px;
+      }
+
+      .lecture-classrooms .classroom-info {
+        padding: 8px 0;
+
+        .classroom-info-header {
+          min-height: 28px;
+
+          .classroom-info-checkbox {
+            width: 20px;
+            height: 20px;
+            margin: 0 10px 0 0;
+          }
+        }
+      }
+    }
+  }
+
+  // The placeholder is laid over the list on desktop. Here the list has no
+  // height of its own, so the placeholder takes part in the flow.
+  .plan-placeholder {
+    position: static;
+    padding: 32px 16px;
+
+    .placeholder-title {
+      margin-top: 8px;
+    }
+
+    .placeholder-body {
+      margin-top: 16px;
+      font-size: 14px;
+      line-height: 28px;
+
+      button {
+        font-size: 14px;
+        padding: 10px 8px;
+      }
+
+      button.inline-button {
+        padding: 10px 0;
+      }
+    }
+  }
+
+  // Plan tabs and credits
+  // ---------------------
+
+  #new-plan,
+  .plan,
+  .plan-paddle {
+    height: $mobile-touch-size;
+    line-height: $mobile-touch-size;
+  }
+
+  #new-plan {
+    min-width: $mobile-touch-size;
+    text-align: center;
+    font-size: 20px;
+  }
+
+  .plan {
+    .plan-tab-name {
+      font-size: 14px;
+      padding: 0 12px;
+    }
+
+    .plan-tab-close {
+      padding: 0 10px;
+    }
+  }
+
+  .plan-paddle {
+    padding: 0 14px;
+  }
+
+  #explorer-footer {
+    grid-template-columns: 1fr;
+  }
+
+  #credits {
+    justify-content: center;
+  }
+
+  .credit-wrapper {
+    flex: 0 0 96px;
+    font-size: 13px;
+  }
+
+  // Dialogs
+  // -------
+
+  .dialog {
+    flex: 0 1 420px;
+    max-width: calc(100% - 24px);
+    max-height: calc(100% - 24px);
+    padding: 36px 16px 16px;
+    overflow-y: auto;
+    font-size: 14px;
+
+    button {
+      min-height: $mobile-touch-size;
+      font-size: 13px;
+    }
+
+    button.close-button {
+      width: $mobile-touch-size;
+      height: $mobile-touch-size;
+    }
+
+    select {
+      width: 100%;
+      height: 40px;
+      margin: 4px 0 8px;
+      font-size: $mobile-input-font-size;
+    }
+  }
+
+  // One select per row: unit and course names are long
+  #course-dialog {
+    grid-template-columns: 1fr 1fr;
+    grid-gap: 4px 12px;
+    width: auto;
+
+    label {
+      text-align: left;
+    }
+  }
+
+  #course-campus-select-label {
+    grid-row: 1;
+    grid-column: 1/3;
+  }
+
+  #course-unit-select-label {
+    grid-row: 2;
+    grid-column: 1/3;
+  }
+
+  #course-select-label {
+    grid-row: 3;
+    grid-column: 1/3;
+  }
+
+  #course-period-select-label {
+    grid-row: 4;
+    grid-column: 1/3;
+  }
+
+  // In the markup these two labels come after their selects
+  #course-dialog #course-select-label,
+  #course-dialog #course-period-select-label {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  #course-lecture-list {
+    grid-row: 5;
+    grid-column: 1/3;
+  }
+
+  #course-optative-check-label {
+    grid-row: 6;
+    grid-column: 1;
+    align-self: center;
+
+    input {
+      width: 18px;
+      height: 18px;
+      margin: 0 8px 0 0;
+      vertical-align: middle;
+    }
+  }
+
+  #course-accept-button {
+    grid-row: 6;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  #course-plan-erase-warning {
+    grid-row: 7;
+    grid-column: 1/3;
+    text-align: left;
+  }
+
+  #share-dialog {
+    #share-link-wrapper {
+      width: auto;
+      margin-top: 4px;
+
+      #share-link {
+        min-width: 0;
+        height: 40px;
+        font-size: $mobile-input-font-size;
+      }
+    }
+
+    button.fas,
+    button.fab,
+    button.far {
+      min-width: $mobile-touch-size;
+      font-size: 20px;
+    }
+
+    #share-calendar button {
+      text-align: left;
+    }
+  }
+
+  #print-dialog #print-buttons {
+    margin-top: 8px;
+  }
+}
+
+// Very narrow phones: the header cannot fit the "by UspAvalia" link next to
+// the icons, and a lecture code needs a smaller font to fit its column.
+@media only screen and (max-width: 359px) {
+  // Collapsed instead of display: none, which would restart the slide-in
+  // animation of the link whenever the window is resized across this width.
+  .beta-tag-wrapper {
+    max-width: 0;
+  }
+
+  .lecture-code {
+    font-size: 10.5px;
+  }
+}
