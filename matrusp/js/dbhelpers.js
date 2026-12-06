@@ -168,3 +168,64 @@ matruspDB.version(2).stores({
   campi: "",
   courses: "&codigo, nome, unidade"
 });
+
+// Version 3: 'lectures' holds only the search index (code, name, unit,
+// department, campus and timeframes). The full details of a lecture are
+// requested from the API when needed; 'details' keeps the last copy received
+// of each one, to be used when offline.
+matruspDB.version(3).stores({
+  lectures: "&codigo, campus, [unidade+departamento], *periodos",
+  trigrams: "",
+  metadata: "",
+  units: "",
+  campi: "",
+  courses: "&codigo, nome, unidade",
+  details: "&codigo"
+});
+
+var LECTURE_INFO_MAX_CODES = 100; // Limit of codes per request accepted by the API
+var lectureInfoBatch = null;
+
+/**
+ * Returns the full details of a lecture (classes, schedules, vacancies), or
+ * null if it does not exist or can't be obtained.
+ *
+ * Calls made in the same tick are grouped into a single request to the API.
+ */
+function fetchLectureInfo(code) {
+  if(!lectureInfoBatch) {
+    var batch = lectureInfoBatch = { codes: new Set() };
+    batch.promise = new Promise(resolve => setTimeout(resolve, 0)).then(() => {
+      lectureInfoBatch = null;
+      return fetchLecturesInfo([...batch.codes]);
+    });
+  }
+  lectureInfoBatch.codes.add(code);
+  return lectureInfoBatch.promise.then(lectures => lectures[code] || null);
+}
+
+/**
+ * Returns an object with the full details of each of the lectures, by code.
+ * If the API can't be reached, the last saved copy of each lecture is used.
+ */
+async function fetchLecturesInfo(codes) {
+  var lectures = {};
+  try {
+    for(var i = 0; i < codes.length; i += LECTURE_INFO_MAX_CODES) {
+      var query = codes.slice(i, i + LECTURE_INFO_MAX_CODES).map(encodeURIComponent).join(',');
+      var response = await fetch(`/api/matrusp/disciplines?codes=${query}`);
+      if(!response.ok) throw new Error(`Server returned code ${response.status} for lecture details`);
+      (await response.json()).forEach(lecture => lectures[lecture.codigo] = lecture);
+    }
+    matruspDB.details.bulkPut(Object.values(lectures)).catch(e => console.error(e));
+  }
+  catch(e) {
+    console.error(e);
+    try {
+      var saved = await matruspDB.details.where('codigo').anyOf(codes).toArray();
+      saved.forEach(lecture => { if(!lectures[lecture.codigo]) lectures[lecture.codigo] = lecture; });
+    }
+    catch(e) { console.error(e); }
+  }
+  return lectures;
+}

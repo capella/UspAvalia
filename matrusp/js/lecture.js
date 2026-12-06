@@ -68,8 +68,7 @@ function Lecture(jsonObj, parentPlan) {
 }
 
 Lecture.load = async function(baseLecture,parentPlan) {
-  var lectureInfo = await matruspDB.lectures.get(baseLecture.code);
-  if (!lectureInfo) lectureInfo = await fetch(`db/${baseLecture.code}.json`).then(response => response.ok ? response.json() : null);
+  var lectureInfo = await fetchLectureInfo(baseLecture.code);
   if (!lectureInfo) return;
 
   lectureInfo.color = baseLecture.color !== undefined ? baseLecture.color : parentPlan.colors.indexOf(Math.min(... parentPlan.colors));

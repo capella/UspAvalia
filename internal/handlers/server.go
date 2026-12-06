@@ -26,6 +26,7 @@ type Server struct {
 	templates    *template.Template
 	store        sessions.Store
 	emailService *services.EmailService
+	matruspIndex matruspIndexCache
 }
 
 func NewServer(cfg *config.Config, db *gorm.DB) *Server {
@@ -123,7 +124,9 @@ func (s *Server) setupRoutes() {
 	s.router.HandleFunc("/api/vote-activity", s.handleVoteActivity).Methods("GET")
 
 	// MatrUSP API endpoints
+	s.router.HandleFunc("/api/matrusp/index", s.handleMatruspIndex).Methods("GET")
 	s.router.HandleFunc("/api/matrusp/disciplines", s.handleMatruspDisciplines).Methods("GET")
+	s.router.HandleFunc("/api/matrusp/courses", s.handleMatruspCourses).Methods("GET")
 	s.router.HandleFunc("/api/matrusp/discipline/{code}", s.handleMatruspDiscipline).Methods("GET")
 
 	// MatrUSP redirect (handle /matrusp without trailing slash)

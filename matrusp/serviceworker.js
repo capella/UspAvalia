@@ -46,18 +46,24 @@ function cacheUpdateRefresh(request) {
     }
 
     // Se o pedido for encontrado em cache, fazer um pedido para a rede e colocar em cache, mas retornar a resposta do cache
-    //  antes que ele seja concluido. Enviar o ETag da resposta salva para evitar baixar conteúdo repetido.
+    //  antes que ele seja concluido. Enviar o validador (ETag ou Last-Modified) da resposta salva para evitar baixar
+    //  conteúdo repetido: o servidor responde 304 se nada mudou.
     var etag = response.headers.get("ETag");
-    var promise = fetch(request.url, {method: 'GET', headers: {'If-None-Match': etag ? etag.replace('-gzip','') : ''}}).then(async newresponse => {
+    var lastModified = response.headers.get("Last-Modified");
+    var headers = {};
+    if(etag) headers['If-None-Match'] = etag.replace('-gzip','');
+    else if(lastModified) headers['If-Modified-Since'] = lastModified;
+
+    var promise = fetch(request.url, {method: 'GET', headers: headers}).then(async newresponse => {
       if(newresponse.ok) {
-        // Only send refresh message if ETag actually changed
-        var newEtag = newresponse.headers.get("ETag");
-        var shouldRefresh = !etag || (newEtag && newEtag !== etag);
+        // Só avisar o cliente se o conteúdo realmente mudou
+        var changed = etag ? newresponse.headers.get("ETag") !== etag :
+          lastModified ? newresponse.headers.get("Last-Modified") !== lastModified : true;
 
         cache = await self.caches.open(CACHE_NAME);
-        cache.put(request,newresponse);
+        await cache.put(request,newresponse);
 
-        if(shouldRefresh) {
+        if(changed) {
           sendRefreshMessage();
         }
       }

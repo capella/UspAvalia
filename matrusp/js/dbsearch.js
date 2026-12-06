@@ -5,6 +5,7 @@ self.onmessage = e => {
   if(!e.data || e.data.q === '') return;
 
   e.data.q = changingSpecialCharacters(e.data.q).trim();
+  e.data.options = e.data.options || {};
 
   if(!self.search) {
     self.search = e.data;
@@ -101,6 +102,10 @@ function fetchLectureOnDB() {
       scores[b.codigo] - scores[a.codigo]);
 
     submitResult({search: search, result: lectures}, true);
+  }).catch(e => {
+    // Always answer, otherwise the worker would wait forever for this search
+    console.error(e);
+    submitResult({search: search, result: []}, false);
   });
 }
 

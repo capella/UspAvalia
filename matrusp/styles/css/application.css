@@ -239,6 +239,7 @@ header #loading-bar {
 
 .beta-tag-wrapper .beta-tag {
   color: white;
+  text-decoration: none;
   font-weight: lighter;
   animation: slidefromleft 1s ease 2s backwards;
   display: inline-block;

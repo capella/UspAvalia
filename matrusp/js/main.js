@@ -1,7 +1,15 @@
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('serviceworker.js');
+  // The service worker answers from its cache and tells us when it has since
+  // downloaded a newer version of the app: reload to apply it. The plans are
+  // kept in localStorage, so nothing is lost. Reload at most once a minute to
+  // make sure a misbehaving cache can never cause a reload loop.
   navigator.serviceWorker.addEventListener('message', e => {
-    ui.showBanner("Uma atualização está disponível. <a href=''>Atualize a página</a> para aplicar.");
+    if (e.data != 'refresh') return;
+    var lastReload = parseInt(sessionStorage.getItem('matrusp-last-reload')) || 0;
+    if (Date.now() - lastReload < 60000) return;
+    sessionStorage.setItem('matrusp-last-reload', Date.now());
+    location.reload();
   });
 }
 
