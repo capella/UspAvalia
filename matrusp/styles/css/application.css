@@ -3167,3 +3167,386 @@ footer .fb-page {
     transform: rotateZ(360deg);
   }
 }
+
+/* Mobile layout (layout/_mobile.scss) */
+@media only screen and (max-width: 720px) {
+  #main {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    padding: 0 8px;
+  }
+  #lecture-explorer {
+    display: contents;
+  }
+  #search-and-add {
+    order: 1;
+    margin: 12px 0 0;
+  }
+  #lecture-schedule {
+    order: 2;
+    flex: 0 0 auto;
+    min-height: 0;
+    margin: 8px 0 12px;
+  }
+  #accordion-window {
+    order: 3;
+    flex: 0 0 auto;
+    height: auto;
+  }
+  #plans-wrapper {
+    order: 4;
+  }
+  #explorer-footer {
+    order: 5;
+  }
+  footer {
+    margin-top: 8px;
+  }
+  header #header-content {
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    padding-left: 8px;
+  }
+  #logo-wrapper {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  #logo {
+    font-size: 22px;
+  }
+  #icons {
+    white-space: nowrap;
+  }
+  #icons .header-button {
+    min-width: 44px;
+  }
+  #icons .header-button-separator {
+    width: 4px;
+  }
+  #msg-banner #msg-banner-close {
+    width: 44px;
+  }
+  #time-table {
+    overflow-x: hidden;
+  }
+  .column {
+    height: 440px;
+  }
+  .column:not(.time) {
+    flex: 1 1 0;
+  }
+  .column:not(.time) .column-content-wrapper {
+    margin: 0 2px;
+  }
+  .column.hidden {
+    flex: 0 0 0;
+  }
+  .column-header {
+    font-size: 12px;
+    line-height: 20px;
+  }
+  .column.time .column-header {
+    overflow: visible;
+  }
+  .column.time .column-header #fit-time-table-button {
+    position: relative;
+  }
+  .column.time .column-header #fit-time-table-button:after {
+    position: absolute;
+    top: -12px;
+    bottom: -12px;
+    left: -8px;
+    right: -16px;
+    content: "";
+  }
+  .lecture-code {
+    font-size: 12px;
+  }
+  .timespan {
+    font-size: 11px;
+  }
+  #combination-controller:has(#combination-track:empty) {
+    display: none;
+  }
+  #combination-controller {
+    margin-top: 8px;
+  }
+  #combination-track {
+    height: 80px;
+  }
+  .combination {
+    width: 80px;
+  }
+  .combination-paddle {
+    flex-basis: 44px;
+  }
+  #search {
+    height: 44px;
+    padding: 0 12px;
+    font-size: 16px;
+    border-radius: 4px;
+  }
+  #search-result-box {
+    top: 43px;
+    max-height: 50vh;
+    -webkit-overflow-scrolling: touch;
+  }
+  .search-result.lecture-info {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  .search-result.lecture-info .lecture-info-description {
+    font-size: 12px;
+  }
+  .search-result.empty-result,
+  .search-result.loading-result {
+    font-size: 14px;
+  }
+  #search-summary-wrapper {
+    align-items: center;
+    min-height: 36px;
+    font-size: 13px;
+  }
+  #search-options-summary {
+    padding: 8px 0;
+  }
+  #search-options-clear {
+    font-size: 13px;
+  }
+  #search-options-clear.show-options, #search-options-clear.show-search {
+    padding: 10px 4px;
+  }
+  #search-options {
+    grid-gap: 8px;
+    font-size: 13px;
+  }
+  #search-options.show {
+    padding-bottom: 8px;
+  }
+  #search-options {
+    grid-template-columns: 1fr 1fr;
+  }
+  #search-options select {
+    height: 40px;
+    font-size: 16px;
+  }
+  #search-options #department-select-label {
+    display: flex;
+    flex-direction: column-reverse;
+    grid-column: 1/-1;
+  }
+  #search-options-timeframes label {
+    display: inline-block;
+    padding: 8px 6px;
+  }
+  #search-options-timeframes input {
+    width: 18px;
+    height: 18px;
+    margin: 0 6px 0 0;
+    vertical-align: middle;
+  }
+  #accordion {
+    height: auto;
+    overflow: visible;
+  }
+  #accordion .lecture-info {
+    scroll-margin-top: 60px;
+    font-size: 13px;
+  }
+  #accordion .lecture-info .lecture-info-header {
+    min-height: 44px;
+  }
+  #accordion .lecture-info .lecture-info-header .lecture-info-checkbox {
+    width: 20px;
+    height: 20px;
+    margin: 0 10px 0 4px;
+  }
+  #accordion .lecture-info .lecture-info-header .lecture-info-handle {
+    padding: 12px 6px;
+    margin: 0;
+  }
+  #accordion .lecture-info .lecture-info-header .lecture-info-delete {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    line-height: 44px;
+    text-align: center;
+  }
+  #accordion .lecture-info .lecture-info-header .lecture-info-code {
+    font-size: 15px;
+  }
+  #accordion .lecture-info .lecture-info-header .lecture-info-name {
+    font-size: 14px;
+  }
+  #accordion .lecture-info .lecture-info-description,
+  #accordion .lecture-info .lecture-classrooms {
+    padding: 4px 12px;
+  }
+  #accordion .lecture-info .lecture-classrooms .classroom-info {
+    padding: 8px 0;
+  }
+  #accordion .lecture-info .lecture-classrooms .classroom-info .classroom-info-header {
+    min-height: 28px;
+  }
+  #accordion .lecture-info .lecture-classrooms .classroom-info .classroom-info-header .classroom-info-checkbox {
+    width: 20px;
+    height: 20px;
+    margin: 0 10px 0 0;
+  }
+  .plan-placeholder {
+    position: static;
+    padding: 32px 16px;
+  }
+  .plan-placeholder .placeholder-title {
+    margin-top: 8px;
+  }
+  .plan-placeholder .placeholder-body {
+    margin-top: 16px;
+    font-size: 14px;
+    line-height: 28px;
+  }
+  .plan-placeholder .placeholder-body button {
+    font-size: 14px;
+    padding: 10px 8px;
+  }
+  .plan-placeholder .placeholder-body button.inline-button {
+    padding: 10px 0;
+  }
+  #new-plan,
+  .plan,
+  .plan-paddle {
+    height: 44px;
+    line-height: 44px;
+  }
+  #new-plan {
+    min-width: 44px;
+    text-align: center;
+    font-size: 20px;
+  }
+  .plan .plan-tab-name {
+    font-size: 14px;
+    padding: 0 12px;
+  }
+  .plan .plan-tab-close {
+    padding: 0 10px;
+  }
+  .plan-paddle {
+    padding: 0 14px;
+  }
+  #explorer-footer {
+    grid-template-columns: 1fr;
+  }
+  #credits {
+    justify-content: center;
+  }
+  .credit-wrapper {
+    flex: 0 0 96px;
+    font-size: 13px;
+  }
+  .dialog {
+    flex: 0 1 420px;
+    max-width: calc(100% - 24px);
+    max-height: calc(100% - 24px);
+    padding: 36px 16px 16px;
+    overflow-y: auto;
+    font-size: 14px;
+  }
+  .dialog button {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .dialog button.close-button {
+    width: 44px;
+    height: 44px;
+  }
+  .dialog select {
+    width: 100%;
+    height: 40px;
+    margin: 4px 0 8px;
+    font-size: 16px;
+  }
+  #course-dialog {
+    grid-template-columns: 1fr 1fr;
+    grid-gap: 4px 12px;
+    width: auto;
+  }
+  #course-dialog label {
+    text-align: left;
+  }
+  #course-campus-select-label {
+    grid-row: 1;
+    grid-column: 1/3;
+  }
+  #course-unit-select-label {
+    grid-row: 2;
+    grid-column: 1/3;
+  }
+  #course-select-label {
+    grid-row: 3;
+    grid-column: 1/3;
+  }
+  #course-period-select-label {
+    grid-row: 4;
+    grid-column: 1/3;
+  }
+  #course-dialog #course-select-label,
+  #course-dialog #course-period-select-label {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  #course-lecture-list {
+    grid-row: 5;
+    grid-column: 1/3;
+  }
+  #course-optative-check-label {
+    grid-row: 6;
+    grid-column: 1;
+    align-self: center;
+  }
+  #course-optative-check-label input {
+    width: 18px;
+    height: 18px;
+    margin: 0 8px 0 0;
+    vertical-align: middle;
+  }
+  #course-accept-button {
+    grid-row: 6;
+    grid-column: 2;
+    justify-self: end;
+  }
+  #course-plan-erase-warning {
+    grid-row: 7;
+    grid-column: 1/3;
+    text-align: left;
+  }
+  #share-dialog #share-link-wrapper {
+    width: auto;
+    margin-top: 4px;
+  }
+  #share-dialog #share-link-wrapper #share-link {
+    min-width: 0;
+    height: 40px;
+    font-size: 16px;
+  }
+  #share-dialog button.fas,
+  #share-dialog button.fab,
+  #share-dialog button.far {
+    min-width: 44px;
+    font-size: 20px;
+  }
+  #share-dialog #share-calendar button {
+    text-align: left;
+  }
+  #print-dialog #print-buttons {
+    margin-top: 8px;
+  }
+}
+@media only screen and (max-width: 359px) {
+  .beta-tag-wrapper {
+    max-width: 0;
+  }
+  .lecture-code {
+    font-size: 10.5px;
+  }
+}

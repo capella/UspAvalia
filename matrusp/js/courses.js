@@ -32,6 +32,9 @@ function CourseBox() {
 
   //Add lectures when acceptButton is clicked
   this.acceptButton.addEventListener('click', e => {
+    // Nothing to load when the unit has no course (or none is selected yet)
+    if(!this.selectedCourse || !this.selectedCourse.periodos[this.periodSelect.value]) return;
+
     var lecturePromises = this.selectedCourse.periodos[this.periodSelect.value].map(async lectureInfo => {
       var baseLecture = {code: lectureInfo.codigo, selected: (lectureInfo.tipo == 'obrigatoria' || this.optativeCheck.checked)};
       if(['noturno','diurno','matutino','vespertino'].indexOf(this.selectedCourse.periodo) == -1) return baseLecture; //Fallback for course timeframe info

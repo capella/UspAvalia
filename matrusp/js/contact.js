@@ -1,4 +1,6 @@
-document.getElementById("contact").addEventListener('click', e => {
+// The contact link is optional: the page may not have it.
+var contactLink = document.getElementById("contact");
+if (contactLink) contactLink.addEventListener('click', e => {
    var msg =
 `\n
 ===========================================================\n
