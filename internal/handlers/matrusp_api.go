@@ -413,12 +413,17 @@ func (s *Server) writeMatruspValue(w http.ResponseWriter, r *http.Request, value
 	writeMatruspJSON(w, r, etag, body, nil)
 }
 
-// writeMatruspJSON writes a JSON response, gzipped when the client accepts
-// it. gz may hold the body already compressed; otherwise it is compressed here.
+// writeMatruspJSON writes a JSON response. See writeMatruspResponse.
 func writeMatruspJSON(w http.ResponseWriter, r *http.Request, etag string, body, gz []byte) {
+	writeMatruspResponse(w, r, "application/json", etag, body, gz)
+}
+
+// writeMatruspResponse writes a response, gzipped when the client accepts it.
+// gz may hold the body already compressed; otherwise it is compressed here.
+func writeMatruspResponse(w http.ResponseWriter, r *http.Request, contentType, etag string, body, gz []byte) {
 	header := w.Header()
 	header.Set("ETag", etag)
-	header.Set("Content-Type", "application/json")
+	header.Set("Content-Type", contentType)
 	header.Set("Cache-Control", "no-cache") // always revalidate; the ETag makes that cheap
 	header.Set("Vary", "Accept-Encoding")
 

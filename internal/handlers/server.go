@@ -31,6 +31,9 @@ type Server struct {
 	statsCache    cache.TTL[*models.Stats]
 	topRatedCache cache.TTL[*topRatedData]
 	matruspIndex  matruspIndexCache
+
+	matruspBundles matruspBundleCache
+	matruspDir     string // overrides the MatrUSP directory, for tests
 }
 
 func NewServer(cfg *config.Config, db *gorm.DB) *Server {
@@ -108,6 +111,11 @@ func (s *Server) setupRoutes() {
 	// Static files with caching headers
 	staticHandler := http.StripPrefix("/static/", http.FileServer(http.Dir("static/")))
 	s.router.PathPrefix("/static/").Handler(middleware.StaticFileHeaders(staticHandler))
+
+	// MatrUSP bundles: the client's source files joined into a few files
+	for name := range matruspBundles {
+		s.router.HandleFunc("/matrusp/"+name, s.handleMatruspBundle(name)).Methods("GET")
+	}
 
 	// MatrUSP static files
 	matruspHandler := http.StripPrefix("/matrusp/", http.FileServer(http.Dir("matrusp/")))
