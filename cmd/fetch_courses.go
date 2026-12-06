@@ -65,7 +65,7 @@ func init() {
 	fetchCoursesCMD.Flags().
 		BoolVar(&fetchCoursesNoGzip, "no-gzip", false, "Don't create gzipped output")
 	fetchCoursesCMD.Flags().
-		BoolVar(&fetchCoursesStore, "store", false, "Store courses to JSON files in output directory")
+		BoolVar(&fetchCoursesStore, "store", false, "Store courses in the database")
 }
 
 func runFetchCourses(cmd *cobra.Command, args []string) {
@@ -360,9 +360,13 @@ func parseCoursePeriods(doc *goquery.Document) map[string][]DisciplinaCurso {
 			return // Skip tables with nested tables
 		}
 
+		// The section titles are broken over two lines in the page, so
+		// collapse the whitespace before comparing
+		spaces := regexp.MustCompile(`\s+`)
+
 		hasRequiredDisciplines := false
 		table.Find("tr").Each(func(j int, tr *goquery.Selection) {
-			text := strings.TrimSpace(tr.Text())
+			text := strings.TrimSpace(spaces.ReplaceAllString(tr.Text(), " "))
 			if strings.Contains(text, "Disciplinas Obrigatórias") {
 				hasRequiredDisciplines = true
 				return
@@ -378,7 +382,7 @@ func parseCoursePeriods(doc *goquery.Document) map[string][]DisciplinaCurso {
 		currentPeriod := ""
 
 		table.Find("tr").Each(func(j int, tr *goquery.Selection) {
-			text := strings.TrimSpace(regexp.MustCompile(`\s+`).ReplaceAllString(tr.Text(), " "))
+			text := strings.TrimSpace(spaces.ReplaceAllString(tr.Text(), " "))
 
 			// Check for discipline type
 			switch text {

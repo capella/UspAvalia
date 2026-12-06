@@ -1,15 +1,22 @@
 #!/bin/sh
 set -e
 
-# Function to update disciplines
+# Updates the data that comes from Jupiter Web. A step that fails is reported
+# and does not stop the next one, nor the weekly schedule.
 update_disciplines() {
-    echo "[$(date)] Starting weekly discipline update..."
+    echo "[$(date)] Starting weekly update..."
 
-    # Run fetch-disciplines command to update database
     echo "[$(date)] Fetching disciplines..."
-    /app/uspavalia fetch-disciplines --store
+    /app/uspavalia fetch-disciplines --store ||
+        echo "[$(date)] Discipline update failed"
 
-    echo "[$(date)] Weekly discipline update completed"
+    # Course curricula, used by MatrUSP's "Carregue a grade do seu curso".
+    # About 500 requests and a minute and a half.
+    echo "[$(date)] Fetching courses..."
+    /app/uspavalia fetch-courses --store ||
+        echo "[$(date)] Course update failed"
+
+    echo "[$(date)] Weekly update completed"
 }
 
 # Start the weekly update job in the background
@@ -49,7 +56,7 @@ update_disciplines() {
             seconds_until=$(( (86400 - current_seconds) + ((days_until - 1) * 86400) + target_seconds ))
         fi
 
-        echo "[$(date)] Next discipline update scheduled in $((seconds_until / 3600)) hours"
+        echo "[$(date)] Next update scheduled in $((seconds_until / 3600)) hours"
 
         # Sleep until the scheduled time
         sleep "$seconds_until"
@@ -63,7 +70,7 @@ update_disciplines() {
 echo $! > /tmp/update_cron.pid
 
 echo "[$(date)] Starting USP Avalia server..."
-echo "[$(date)] Weekly discipline updates are scheduled for Sundays at 3:00 AM"
+echo "[$(date)] Weekly discipline and course updates are scheduled for Sundays at 3:00 AM"
 
 # Start the main application
 exec "$@"
