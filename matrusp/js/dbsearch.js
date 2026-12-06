@@ -1,5 +1,5 @@
-self.importScripts("libs/dexie.min.js");
-self.importScripts("dbhelpers.js");
+// Worker that runs the searches. It is served as js/dbsearch.bundle.js, which
+// also holds Dexie and dbhelpers.js.
 
 self.onmessage = e => {
   if(!e.data || e.data.q === '') return;

@@ -20,10 +20,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// generalRateLimitBurst is how many requests a client may make at once
-// before the general rate limit applies.
-const generalRateLimitBurst = 150
-
 type Server struct {
 	config       *config.Config
 	db           *gorm.DB
@@ -35,6 +31,9 @@ type Server struct {
 	statsCache    cache.TTL[*models.Stats]
 	topRatedCache cache.TTL[*topRatedData]
 	matruspIndex  matruspIndexCache
+
+	matruspBundles matruspBundleCache
+	matruspDir     string // overrides the MatrUSP directory, for tests
 }
 
 func NewServer(cfg *config.Config, db *gorm.DB) *Server {
@@ -88,10 +87,7 @@ func (s *Server) loadTemplates() {
 
 func (s *Server) setupRoutes() {
 	// Rate limiters
-	// General: 30 requests/second. The burst must cover a whole page load:
-	// MatrUSP alone requests about 50 files at once, and a browser that still
-	// has its old service worker downloads them all again once.
-	generalLimiter := middleware.NewIPRateLimiter(rate.Limit(30), generalRateLimitBurst)
+	generalLimiter := middleware.NewIPRateLimiter(rate.Every(time.Second), 30)
 	authLimiter := middleware.NewIPRateLimiter(rate.Every(time.Minute), 30)
 	apiLimiter := middleware.NewIPRateLimiter(rate.Every(time.Second*2), 20)
 
@@ -115,6 +111,11 @@ func (s *Server) setupRoutes() {
 	// Static files with caching headers
 	staticHandler := http.StripPrefix("/static/", http.FileServer(http.Dir("static/")))
 	s.router.PathPrefix("/static/").Handler(middleware.StaticFileHeaders(staticHandler))
+
+	// MatrUSP bundles: the client's source files joined into a few files
+	for name := range matruspBundles {
+		s.router.HandleFunc("/matrusp/"+name, s.handleMatruspBundle(name)).Methods("GET")
+	}
 
 	// MatrUSP static files
 	matruspHandler := http.StripPrefix("/matrusp/", http.FileServer(http.Dir("matrusp/")))
