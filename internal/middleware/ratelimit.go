@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"net"
 	"net/http"
 	"sync"
 	"time"
@@ -106,6 +107,10 @@ func getClientIP(r *http.Request) string {
 		return realIP
 	}
 
-	// Fallback to RemoteAddr
+	// Fallback to RemoteAddr, without the port: every connection of a client
+	// uses a different one, and the limit is per client
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
 	return r.RemoteAddr
 }

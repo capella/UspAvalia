@@ -20,6 +20,10 @@ import (
 	"gorm.io/gorm"
 )
 
+// generalRateLimitBurst is how many requests a client may make at once
+// before the general rate limit applies.
+const generalRateLimitBurst = 150
+
 type Server struct {
 	config       *config.Config
 	db           *gorm.DB
@@ -84,7 +88,10 @@ func (s *Server) loadTemplates() {
 
 func (s *Server) setupRoutes() {
 	// Rate limiters
-	generalLimiter := middleware.NewIPRateLimiter(rate.Every(time.Second), 30)
+	// General: 30 requests/second. The burst must cover a whole page load:
+	// MatrUSP alone requests about 50 files at once, and a browser that still
+	// has its old service worker downloads them all again once.
+	generalLimiter := middleware.NewIPRateLimiter(rate.Limit(30), generalRateLimitBurst)
 	authLimiter := middleware.NewIPRateLimiter(rate.Every(time.Minute), 30)
 	apiLimiter := middleware.NewIPRateLimiter(rate.Every(time.Second*2), 20)
 
