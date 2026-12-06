@@ -30,7 +30,7 @@ function SearchBox() {
 }
 
 SearchBox.prototype.activate = function() {
-  this.searchWorker = new Worker("js/dbsearch.js");
+  this.searchWorker = new Worker("js/dbsearch.bundle.js");
   this.searchWorker.onmessage = e => {
     this.addLectures(e.data);
   }

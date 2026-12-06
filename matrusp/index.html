@@ -22,9 +22,9 @@
     <link rel="icon" type="image/png" sizes="128x128" href="images/matrusp128.png">
     <link rel="icon" type="image/png" sizes="192x192" href="images/matrusp192.png">
     <link rel="manifest" href="matrusp.webmanifest">
-    <link rel="stylesheet" href="styles/css/roboto.css">
-    <link rel="stylesheet" href="styles/css/icons.css">
-    <link rel="stylesheet" href="styles/css/application.css">
+    <!-- Stylesheets and scripts are joined by the server: see
+         internal/handlers/matrusp_bundle.go for the files in each bundle -->
+    <link rel="stylesheet" href="styles/css/app.bundle.css">
 </head>
 
 <body>
@@ -199,33 +199,6 @@
 			<a class="github-button" href="https://github.com/capella/UspAvalia" data-icon="octicon-star" data-show-count="true" aria-label="Star capella/UspAvalia on GitHub">Star</a>
 		</div>
 	</footer>
-    <script type="text/javascript" src="js/dbhelpers.js" defer></script>
-    <script type="text/javascript" src="js/custom_lib.js" defer></script>
-    <script type="text/javascript" src="js/libs/slip.js" defer></script>
-    <script type="text/javascript" src="js/libs/date-pt-BR.js" defer></script>
-    <script type="text/javascript" src="js/libs/tinycolor-min.js" defer></script>
-    <script type="text/javascript" src="js/ui.js" defer></script>
-    <script type="text/javascript" src="js/search_box.js" defer></script>
-    <script type="text/javascript" src="js/googlecalendar.js" defer></script>
-    <script type="text/javascript" src="js/share.js" defer></script>
-    <script type="text/javascript" src="js/courses.js" defer></script>
-    <script type="text/javascript" src="js/schedule.js" defer></script>
-    <script type="text/javascript" src="js/classroom.js" defer></script>
-    <script type="text/javascript" src="js/lecture.js" defer></script>
-    <script type="text/javascript" src="js/combination.js" defer></script>
-    <script type="text/javascript" src="js/plan.js" defer></script>
-    <script type="text/javascript" src="js/state.js" defer></script>
-    <script type="text/javascript" src="js/libs/dexie.min.js"></script>
-    <script type="text/javascript" src="js/save.js" defer></script>
-    <script type="text/javascript" src="js/pdf.js" defer></script>
-    <script type="text/javascript" src="js/main.js" defer></script> <!-- main script -->
-    <script type="text/javascript" src="js/icalendar.js" defer></script>
-    <script type="text/javascript" src="js/libs/html2canvas.min.js" defer></script>
-    <script type="text/javascript" src="js/libs/jspdf.min.js"></script>
-    <script type="text/javascript" src="js/libs/jspdf.plugin.autotable.min.js"></script>
-    <script type="text/javascript" src="js/file.js" defer></script>
-    <script type="text/javascript" src="js/contact.js" defer></script>
-	<script async defer src="https://buttons.github.io/buttons.js"></script>
-    <script src="https://apis.google.com/js/client.js?onload=checkAuth" defer></script>
+    <script src="js/app.bundle.js" defer></script>
 </body>
 </html>

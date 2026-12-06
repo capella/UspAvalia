@@ -9,7 +9,7 @@ if ('serviceWorker' in navigator) {
   }
 }
 
-var dbworker = new Worker("js/dbupdate.js");
+var dbworker = new Worker("js/dbupdate.bundle.js");
 
 var matrusp_current_state_version = 7;
 

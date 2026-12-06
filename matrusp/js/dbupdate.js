@@ -5,9 +5,9 @@
 // worker (dbsearch.js). The full details of a discipline (classes, schedules,
 // vacancies) are not stored here: they are requested from the API when a
 // discipline is added to a plan (see fetchLectureInfo in dbhelpers.js).
-
-self.importScripts("libs/dexie.min.js");
-self.importScripts("dbhelpers.js");
+//
+// It is served as js/dbupdate.bundle.js, which also holds Dexie and
+// dbhelpers.js.
 
 self.progress = 0;
 self.addProgress = function(prog) {

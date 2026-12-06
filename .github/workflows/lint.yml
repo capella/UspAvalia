@@ -133,7 +133,26 @@ jobs:
       - name: Build
         run: go build -v ./...
 
-  # Dependency verification
+  # MatrUSP client: the server joins these files into bundles as they are, so
+  # a syntax error in one of them breaks the whole page
+  matrusp:
+    name: MatrUSP Scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check syntax
+        run: |
+          for file in matrusp/serviceworker.js matrusp/js/*.js; do
+            node --check "$file"
+          done
+
   mod-verify:
     name: Verify Dependencies
     runs-on: ubuntu-latest
