@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 	"uspavalia/internal/middleware"
 	"uspavalia/internal/models"
@@ -16,17 +15,8 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-// statsCache holds cached stats with expiration
-type statsCache struct {
-	stats      *models.Stats
-	expiration time.Time
-	mu         sync.RWMutex
-}
-
-var (
-	cachedStats        = &statsCache{}
-	statsCacheDuration = 5 * time.Minute
-)
+// statsCacheDuration is how long the home page stats are served from memory.
+const statsCacheDuration = 5 * time.Minute
 
 type RatingStat struct {
 	Name    string  `json:"name"`
@@ -42,26 +32,6 @@ type CommentWithVotes struct {
 	NegativeVotes int    `json:"negative_votes"`
 }
 
-// get returns cached stats if valid, otherwise nil
-func (c *statsCache) get() *models.Stats {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-
-	if time.Now().Before(c.expiration) {
-		return c.stats
-	}
-	return nil
-}
-
-// set stores stats with expiration time
-func (c *statsCache) set(stats *models.Stats, duration time.Duration) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	c.stats = stats
-	c.expiration = time.Now().Add(duration)
-}
-
 func (s *Server) getCurrentUser(r *http.Request) *models.User {
 	if userID, ok := middleware.GetUserID(r); ok {
 		var user models.User
@@ -72,13 +42,46 @@ func (s *Server) getCurrentUser(r *http.Request) *models.User {
 	return nil
 }
 
-func (s *Server) calculateStats() *models.Stats {
-	// Check cache first
-	if cached := cachedStats.get(); cached != nil {
-		return cached
+// myLatestVotes returns, for the logged-in user, the score of their latest
+// vote per criterion for each of the given class-professors, as strings so
+// templates can tell "0" (voted zero) from "" (never voted). Every id gets
+// a map, so templates never index a nil value.
+func (s *Server) myLatestVotes(r *http.Request, ids []uint) map[uint]map[int]string {
+	out := make(map[uint]map[int]string, len(ids))
+	for _, id := range ids {
+		out[id] = map[int]string{}
 	}
+	userID, ok := middleware.GetUserID(r)
+	if !ok || len(ids) == 0 {
+		return out
+	}
+	var rows []struct {
+		ClassProfessorID uint
+		Type             int
+		Score            int
+	}
+	err := s.db.Table(models.LatestVotesTable).
+		Select("class_professor_id, type, score").
+		Where("user_id = ? AND class_professor_id IN ?", userID, ids).
+		Find(&rows).Error
+	if err != nil {
+		logrus.Errorf("Failed to load user's votes: %v", err)
+		return out
+	}
+	for _, row := range rows {
+		if m, found := out[row.ClassProfessorID]; found {
+			m[row.Type] = strconv.Itoa(row.Score)
+		}
+	}
+	return out
+}
 
-	// Cache miss - calculate stats
+// calculateStats returns the home page stats, cached for statsCacheDuration.
+func (s *Server) calculateStats() *models.Stats {
+	return s.statsCache.GetOrLoad(statsCacheDuration, s.computeStats)
+}
+
+func (s *Server) computeStats() *models.Stats {
 	var avgRating float64
 	var totalEvaluations int64
 	var totalUsers int64
@@ -87,13 +90,13 @@ func (s *Server) calculateStats() *models.Stats {
 	var result struct {
 		Avg float64
 	}
-	if err := s.db.Raw("SELECT AVG(score) as avg FROM votes WHERE type <> 5").Scan(&result).Error; err != nil {
+	if err := s.db.Raw("SELECT AVG(score) as avg FROM " + models.LatestVotesTable + " WHERE type <> 5").Scan(&result).Error; err != nil {
 		logrus.Errorf("Failed to calculate average rating: %v", err)
 	}
 	avgRating = result.Avg * 2 // Multiply by 2 like original PHP code
 
-	// Count total evaluations
-	s.db.Model(&models.Vote{}).Count(&totalEvaluations)
+	// Count total evaluations (each user's latest vote per criterion)
+	s.db.Table(models.LatestVotesTable).Count(&totalEvaluations)
 
 	// Count unique users who voted
 	var usersResult struct {
@@ -109,9 +112,6 @@ func (s *Server) calculateStats() *models.Stats {
 		TotalEvaluations: formatNumber(float64(totalEvaluations), 0),
 		TotalUsers:       formatNumber(float64(totalUsers), 0),
 	}
-
-	// Store in cache for 5 minutes
-	cachedStats.set(stats, statsCacheDuration)
 
 	return stats
 }
@@ -130,14 +130,8 @@ func formatNumber(num float64, decimals int) string {
 }
 
 func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
-	var bestRated []models.BestRated
-
-	// Try to query the view, fallback to empty if view doesn't exist
-	result := s.db.Limit(10).Find(&bestRated)
-	if result.Error != nil {
-		logrus.Printf("Warning: Could not load best rated data: %v", result.Error)
-		bestRated = []models.BestRated{} // Empty slice as fallback
-	}
+	// Same cached ranking as /destaques
+	bestRated := s.loadTopRated().Disciplines
 
 	// Calculate statistics
 	stats := s.calculateStats()
@@ -176,8 +170,9 @@ func (s *Server) handleDiscipline(w http.ResponseWriter, r *http.Request) {
 
 	err = s.db.Model(&models.ClassProfessor{}).
 		Select("class_professors.*, COALESCE(AVG(votes.score) * 2, 0) as media").
-		Joins("LEFT JOIN votes ON votes.class_professor_id = class_professors.id AND votes.type <> 5").
+		Joins("LEFT JOIN "+models.LatestVotesTable+" votes ON votes.class_professor_id = class_professors.id AND votes.type <> 5").
 		Preload("Professor").
+		Preload("Discipline").
 		Where("class_professors.class_id = ?", id).
 		Group("class_professors.id").
 		Find(&results).Error
@@ -186,6 +181,12 @@ func (s *Server) handleDiscipline(w http.ResponseWriter, r *http.Request) {
 		s.renderErrorPage(w, r, http.StatusInternalServerError, "Erro ao carregar dados")
 		return
 	}
+
+	ids := make([]uint, 0, len(results))
+	for _, result := range results {
+		ids = append(ids, result.ID)
+	}
+	myVotes := s.myLatestVotes(r, ids)
 
 	modals := []map[string]interface{}{}
 	for _, result := range results {
@@ -196,6 +197,7 @@ func (s *Server) handleDiscipline(w http.ResponseWriter, r *http.Request) {
 		modals = append(modals, map[string]interface{}{
 			"ClassProfessor": result.ClassProfessor,
 			"Media":          mediaValue,
+			"MyVotes":        myVotes[result.ID],
 		})
 	}
 
@@ -239,8 +241,9 @@ func (s *Server) handleProfessor(w http.ResponseWriter, r *http.Request) {
 
 	err = s.db.Model(&models.ClassProfessor{}).
 		Select("class_professors.*, COALESCE(AVG(votes.score) * 2, 0) as media").
-		Joins("LEFT JOIN votes ON votes.class_professor_id = class_professors.id AND votes.type <> 5").
+		Joins("LEFT JOIN "+models.LatestVotesTable+" votes ON votes.class_professor_id = class_professors.id AND votes.type <> 5").
 		Preload("Discipline").
+		Preload("Professor").
 		Where("class_professors.professor_id = ?", id).
 		Group("class_professors.id").
 		Find(&results).Error
@@ -249,6 +252,12 @@ func (s *Server) handleProfessor(w http.ResponseWriter, r *http.Request) {
 		s.renderErrorPage(w, r, http.StatusInternalServerError, "Erro ao carregar dados")
 		return
 	}
+
+	ids := make([]uint, 0, len(results))
+	for _, result := range results {
+		ids = append(ids, result.ID)
+	}
+	myVotes := s.myLatestVotes(r, ids)
 
 	modals := []map[string]interface{}{}
 	for _, result := range results {
@@ -259,6 +268,7 @@ func (s *Server) handleProfessor(w http.ResponseWriter, r *http.Request) {
 		modals = append(modals, map[string]interface{}{
 			"ClassProfessor": result.ClassProfessor,
 			"Media":          mediaValue,
+			"MyVotes":        myVotes[result.ID],
 		})
 	}
 
@@ -375,6 +385,7 @@ func (s *Server) handleVer(w http.ResponseWriter, r *http.Request) {
 			"TotalVotes":     totalVotes,
 			"Modal": map[string]interface{}{
 				"ClassProfessor": classProfessor,
+				"MyVotes":        s.myLatestVotes(r, []uint{classProfessor.ID})[classProfessor.ID],
 			},
 		},
 	}
@@ -508,48 +519,4 @@ func (s *Server) renderContactError(w http.ResponseWriter, r *http.Request, erro
 		},
 	}
 	s.renderTemplate(w, r, "contact", data)
-}
-
-func (s *Server) handleTopRated(w http.ResponseWriter, r *http.Request) {
-	// Get best rated disciplines (from the Melhores view)
-	var bestRatedDisciplines []models.BestRated
-	s.db.Limit(10).Find(&bestRatedDisciplines)
-
-	// Get best rated professors separately
-	type BestRatedProfessor struct {
-		ProfessorID   uint    `json:"professor_id"`
-		ProfessorName string  `json:"professor_name"`
-		UnitName      string  `json:"unit_name"`
-		Average       float64 `json:"average"`
-		VoteCount     int     `json:"vote_count"`
-	}
-
-	var bestRatedProfessors []BestRatedProfessor
-	s.db.Raw(`
-		SELECT
-			p.id as professor_id,
-			p.name as professor_name,
-			u.name as unit_name,
-			(AVG(v.score) * 2) as average,
-			COUNT(*) as vote_count
-		FROM votes v
-		INNER JOIN class_professors ap ON v.class_professor_id = ap.id
-		INNER JOIN professors p ON ap.professor_id = p.id
-		INNER JOIN units u ON p.unit_id = u.id
-		WHERE v.type <> 5
-		GROUP BY p.id, p.name, u.name
-		HAVING COUNT(*) >= 15
-		ORDER BY AVG(v.score) DESC, COUNT(*) DESC
-		LIMIT 10
-	`).Scan(&bestRatedProfessors)
-
-	data := PageData{
-		User: s.getCurrentUser(r),
-		Data: map[string]interface{}{
-			"BestRatedDisciplines": bestRatedDisciplines,
-			"BestRatedProfessors":  bestRatedProfessors,
-		},
-	}
-
-	s.renderTemplate(w, r, "10melhores", data)
 }

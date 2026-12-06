@@ -40,10 +40,16 @@
             {{.ClassProfessor.Professor.Name}}, na disciplina
             {{.ClassProfessor.Discipline.Name}} -
             {{.ClassProfessor.Discipline.Code}} nos seguintes quesitos. Em
-            dificuldade, notas maiores significam maior dificuldade.{{if not
-            .User}} Após avaliar, você será direcionado para fazer
-            login.{{else}} O voto é secreto.{{end}}
+            dificuldade, notas maiores significam maior dificuldade. O voto é
+            secreto.
           </p>
+          {{if .MyVotes}}
+          <div class="alert alert-info">
+            Você já avaliou. Suas notas atuais estão marcadas; ao enviar, elas
+            serão substituídas pelas novas.
+          </div>
+          {{end}}
+          <div class="alert alert-danger rating-error" style="display: none"></div>
 
           <!-- Rating Categories -->
           <hr style="margin-bottom: 6px; margin-top: 0" />
@@ -58,6 +64,7 @@
                 name="type1"
                 class="rating"
                 data-type="1"
+                data-score="{{index .MyVotes 1}}"
               >
                 <option value=""></option>
                 <option value="0">0</option>
@@ -82,6 +89,7 @@
                 name="type2"
                 class="rating"
                 data-type="2"
+                data-score="{{index .MyVotes 2}}"
               >
                 <option value=""></option>
                 <option value="0">0</option>
@@ -106,6 +114,7 @@
                 name="type3"
                 class="rating"
                 data-type="3"
+                data-score="{{index .MyVotes 3}}"
               >
                 <option value=""></option>
                 <option value="0">0</option>
@@ -130,6 +139,7 @@
                 name="type4"
                 class="rating"
                 data-type="4"
+                data-score="{{index .MyVotes 4}}"
               >
                 <option value=""></option>
                 <option value="0">0</option>
@@ -154,6 +164,7 @@
                 name="type5"
                 class="rating"
                 data-type="5"
+                data-score="{{index .MyVotes 5}}"
               >
                 <option value=""></option>
                 <option value="0">0</option>
@@ -179,17 +190,46 @@
 {{end}} {{define "modal-js"}}
 <script>
   $(document).ready(function () {
+    // Preselect the user's current vote so they can change it
+    $(".rating").each(function () {
+      var score = $(this).attr("data-score");
+      if (score !== undefined && score !== "") {
+        $(this).val(score);
+      }
+    });
     $(".rating").barrating({
       theme: "bootstrap-stars",
       showValues: true,
       showSelectedRating: false,
     });
 
+    // After logging in the user is sent back to "<page>#modal<id>":
+    // open that modal so they can finish the rating they started.
+    if (/^#modal\d+$/.test(window.location.hash)) {
+      var pending = $(window.location.hash);
+      if (pending.length) {
+        pending.modal("show");
+      }
+      // Drop the hash so a reload (e.g. "Continuar" after voting) shows
+      // the plain page instead of reopening this modal.
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search,
+        );
+      }
+    }
+
+    function showRatingError(form, message) {
+      form.find(".rating-error").text(message).show();
+    }
+
     // Unified form handler for all rating forms
     $('form[id^="ratingForm"]').on("submit", function (e) {
       e.preventDefault();
       var form = $(this);
-      var isUserLogged = form.data("user-logged");
+      form.find(".rating-error").hide();
 
       // Collect all ratings
       var ratings = [];
@@ -205,7 +245,7 @@
       });
 
       if (ratings.length === 0) {
-        alert("Por favor, avalie pelo menos um quesito.");
+        showRatingError(form, "Por favor, avalie pelo menos um quesito.");
         return;
       }
 
@@ -222,14 +262,27 @@
         method: "POST",
         contentType: "application/json",
         data: JSON.stringify(requestData),
+        dataType: "json",
         success: function (response) {
           form.closest(".modal").modal("hide");
+          // "Continuar" takes the voter to the professor's evaluation page
+          $("#thankYouContinue").attr(
+            "data-href",
+            "/ver/" + requestData.class_professor_id,
+          );
           setTimeout(function () {
             $("#thankYouModal").modal("show");
           }, 300);
         },
-        error: function () {
-          alert("Erro ao enviar avaliação. Tente novamente.");
+        error: function (xhr) {
+          if (xhr.status === 401) {
+            // Session expired: log in and come back to this modal.
+            var next =
+              window.location.pathname + "#" + form.closest(".modal").attr("id");
+            window.location.href = "/login?next=" + encodeURIComponent(next);
+            return;
+          }
+          showRatingError(form, "Erro ao enviar avaliação. Tente novamente.");
         },
       });
     });
