@@ -188,7 +188,8 @@ var lectureInfoBatch = null;
 
 /**
  * Returns the full details of a lecture (classes, schedules, vacancies), or
- * null if it does not exist or can't be obtained.
+ * null if it does not exist. Rejects if the details can't be obtained: callers
+ * must not treat that as the lecture not existing.
  *
  * Calls made in the same tick are grouped into a single request to the API.
  */
@@ -206,7 +207,8 @@ function fetchLectureInfo(code) {
 
 /**
  * Returns an object with the full details of each of the lectures, by code.
- * If the API can't be reached, the last saved copy of each lecture is used.
+ * If the API can't be reached, the last saved copy of each lecture is used;
+ * rejects if there is no saved copy of some of them.
  */
 async function fetchLecturesInfo(codes) {
   var lectures = {};
@@ -221,11 +223,9 @@ async function fetchLecturesInfo(codes) {
   }
   catch(e) {
     console.error(e);
-    try {
-      var saved = await matruspDB.details.where('codigo').anyOf(codes).toArray();
-      saved.forEach(lecture => { if(!lectures[lecture.codigo]) lectures[lecture.codigo] = lecture; });
-    }
-    catch(e) { console.error(e); }
+    var saved = await matruspDB.details.where('codigo').anyOf(codes).toArray();
+    saved.forEach(lecture => { if(!lectures[lecture.codigo]) lectures[lecture.codigo] = lecture; });
+    if(codes.some(code => !lectures[code])) throw e;
   }
   return lectures;
 }

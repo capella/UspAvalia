@@ -37,7 +37,7 @@ function CourseBox() {
       if(['noturno','diurno','matutino','vespertino'].indexOf(this.selectedCourse.periodo) == -1) return baseLecture; //Fallback for course timeframe info
 
       //Get lecture details from the API
-      var lecture = await fetchLectureInfo(lectureInfo.codigo);
+      var lecture = await fetchLectureInfo(lectureInfo.codigo).catch(e => null);
       if(!lecture) return baseLecture;
 
       var classrooms = [];

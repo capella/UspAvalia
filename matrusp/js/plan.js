@@ -103,6 +103,11 @@ Plan.prototype.load = function(basePlan, loadAsActive) {
         ui.addLectures(lectures);
         this.update();
       }
+    }).catch(e => {
+      // The plan stays not loaded, so it is saved as it was (see serialize)
+      // instead of losing the lectures that could not be loaded.
+      console.error(e);
+      ui.showBanner('Não foi possível carregar as disciplinas do seu plano. Verifique sua conexão e <a href="">recarregue a página</a>.');
     });
   }
   else {
