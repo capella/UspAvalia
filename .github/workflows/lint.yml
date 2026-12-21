@@ -153,6 +153,59 @@ jobs:
             node --check "$file"
           done
 
+  # Browser tests against a real server and MySQL, as in production
+  e2e:
+    name: End-to-End Tests
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: e2e
+          MYSQL_DATABASE: uspavalia_e2e
+        ports:
+          - 3317:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pe2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: true
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      # Playwright seeds the database and starts the server (playwright.config.js)
+      - name: Run tests
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: e2e/test-results/
+          retention-days: 7
+
   mod-verify:
     name: Verify Dependencies
     runs-on: ubuntu-latest

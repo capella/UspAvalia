@@ -1,0 +1,21 @@
+# Configuration of the server the end-to-end tests run against
+server:
+  host: "127.0.0.1"
+  port: "8089"
+  url: "http://127.0.0.1:8089"
+
+# MySQL, as in production: SQLite does not enforce column sizes. Started by
+# docker-compose.yml here, or as a service in the GitHub workflow.
+database:
+  type: "mysql"
+  host: "127.0.0.1"
+  port: 3317
+  user: "root"
+  password: "e2e"
+  name: "uspavalia_e2e"
+
+security:
+  secret_key: "e2e-secret-key-not-used-anywhere-else"
+  csrf_key: "e2e-csrf-key-not-used-anywhere-else!"
+  magic_link_hmac_key: "e2e-hmac-key-not-used-anywhere-else!"
+  session_name: "uspavalia_session"

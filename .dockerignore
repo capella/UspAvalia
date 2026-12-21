@@ -12,6 +12,7 @@ MIGRATION_SUMMARY.md
 docs/
 
 # Tests
+e2e/
 *_test.go
 testdata/
 coverage.txt

@@ -156,9 +156,11 @@
                     {{if .User}}
                     <form  method="POST" action="/comment">
                         <input type="hidden" name="class_professor_id" value="{{.Data.ClassProfessor.ID}}">
-                        <div class="form-group">
+                        <div class="form-group" id="comentario-group">
                             <label for="comentario">Novo Comentário:</label>
-                            <textarea class="form-control" name="comentario" rows="6" required></textarea>
+                            <textarea class="form-control" id="comentario" name="comentario" rows="6" required></textarea>
+                            <span class="help-block"><span id="comentario-count">0</span>/{{.Data.CommentMaxLength}} caracteres</span>
+                            <span class="help-block hidden" id="comentario-over">Seu comentário passou do limite de {{.Data.CommentMaxLength}} caracteres. Encurte o texto para poder salvar.</span>
                         </div>
                         <button type="submit" class="btn btn-default btn-block">Salvar</button>
                     </form>
@@ -177,6 +179,28 @@
 
 {{template "thankyou-modal" .}}
 {{template "modal-js" .}}
+
+<script>
+// Shows how much of the comment's length limit is used. A comment over the
+// limit stays in the box, so the user can shorten it, but cannot be saved.
+(function() {
+    var textarea = document.getElementById('comentario');
+    if (!textarea) return;
+    var max = {{.Data.CommentMaxLength}};
+    var group = document.getElementById('comentario-group');
+    var count = document.getElementById('comentario-count');
+    var over = document.getElementById('comentario-over');
+    var update = function() {
+        var isOver = textarea.value.length > max;
+        count.textContent = textarea.value.length;
+        group.classList.toggle('has-error', isOver);
+        over.classList.toggle('hidden', !isOver);
+        textarea.setCustomValidity(isOver ? over.textContent : '');
+    };
+    textarea.addEventListener('input', update);
+    update();
+})();
+</script>
 
 {{if gt .Data.TotalVotes 0}}
 <!-- Cal-Heatmap CSS and JS - only load if there are votes -->

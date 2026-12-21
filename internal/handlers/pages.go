@@ -377,12 +377,13 @@ func (s *Server) handleVer(w http.ResponseWriter, r *http.Request) {
 	data := PageData{
 		User: s.getCurrentUser(r),
 		Data: map[string]interface{}{
-			"ClassProfessor": classProfessor,
-			"Professor":      classProfessor.Professor,
-			"Discipline":     classProfessor.Discipline,
-			"RatingStats":    ratingStats,
-			"Comments":       comments,
-			"TotalVotes":     totalVotes,
+			"ClassProfessor":   classProfessor,
+			"Professor":        classProfessor.Professor,
+			"Discipline":       classProfessor.Discipline,
+			"RatingStats":      ratingStats,
+			"Comments":         comments,
+			"CommentMaxLength": models.CommentMaxLength,
+			"TotalVotes":       totalVotes,
 			"Modal": map[string]interface{}{
 				"ClassProfessor": classProfessor,
 				"MyVotes":        s.myLatestVotes(r, []uint{classProfessor.ID})[classProfessor.ID],

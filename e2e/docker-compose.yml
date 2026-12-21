@@ -1,0 +1,16 @@
+# The database for running the end-to-end tests locally; see README.md
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: e2e
+      MYSQL_DATABASE: uspavalia_e2e
+    ports:
+      - "127.0.0.1:3317:3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pe2e"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
