@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-const MAX_LENGTH = 800;
+const MAX_LENGTH = 1200;
 
 // Text like the comments users write, with accents and line breaks
 function commentOf(length) {

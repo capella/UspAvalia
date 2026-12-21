@@ -1,7 +1,7 @@
 // Command seed prepares the database the end-to-end tests run against: one
-// professor teaching one discipline, no comments, and a login token that
-// stands in for the link a user would receive by email. It can be run again
-// on a database it has already prepared.
+// discipline taught by two professors, no votes or comments, and a login
+// token that stands in for the link a user would receive by email. It can be
+// run again on a database it has already prepared.
 package main
 
 import (
@@ -28,19 +28,26 @@ func main() {
 		log.Fatal(err)
 	}
 
-	unit := models.Unit{ID: 1, Name: "Instituto de Matemática e Estatística"}
-	discipline := models.Discipline{ID: 1, Name: "Introdução à Computação", Code: "MAC0110", UnitID: 1}
-	professor := models.Professor{ID: 1, Name: "Professora de Teste", UnitID: 1}
-	// The tests open this page as /ver/1
-	classProfessor := models.ClassProfessor{ID: 1, ClassID: 1, ProfessorID: 1}
-	for _, record := range []interface{}{&unit, &discipline, &professor, &classProfessor} {
+	// The tests open these as /disciplina/1, /ver/1 and /ver/2
+	records := []interface{}{
+		&models.Unit{ID: 1, Name: "Instituto de Matemática e Estatística"},
+		&models.Discipline{ID: 1, Name: "Introdução à Computação", Code: "MAC0110", UnitID: 1},
+		&models.Professor{ID: 1, Name: "Ada Lovelace", UnitID: 1},
+		&models.Professor{ID: 2, Name: "Alan Turing", UnitID: 1},
+		&models.ClassProfessor{ID: 1, ClassID: 1, ProfessorID: 1},
+		&models.ClassProfessor{ID: 2, ClassID: 1, ProfessorID: 2},
+	}
+	for _, record := range records {
 		if err := db.FirstOrCreate(record).Error; err != nil {
 			log.Fatal(err)
 		}
 	}
 
-	if err := db.Where("1 = 1").Delete(&models.Comment{}).Error; err != nil {
-		log.Fatal(err)
+	// What an earlier run of the tests left behind
+	for _, model := range []interface{}{&models.Comment{}, &models.Vote{}} {
+		if err := db.Where("1 = 1").Delete(model).Error; err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	token := models.LoginToken{
