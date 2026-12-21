@@ -2,6 +2,10 @@ package models
 
 import "time"
 
+// CommentMaxLength is the longest comment accepted, in characters: the size
+// of Comment.Content.
+const CommentMaxLength = 800
+
 type Comment struct {
 	ID               uint   `gorm:"primaryKey"             json:"id"`
 	UserID           string `gorm:"size:255;not null"      json:"user_id"`

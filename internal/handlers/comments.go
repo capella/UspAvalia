@@ -4,9 +4,13 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 	"uspavalia/internal/middleware"
 	"uspavalia/internal/models"
+
+	"github.com/sirupsen/logrus"
 )
 
 func (s *Server) handleComment(w http.ResponseWriter, r *http.Request) {
@@ -27,9 +31,17 @@ func (s *Server) handleComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	content := r.FormValue("comentario")
+	// Browsers send line breaks as CRLF; the form counts them as one character
+	content := strings.ReplaceAll(r.FormValue("comentario"), "\r\n", "\n")
 	if content == "" {
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if utf8.RuneCountInString(content) > models.CommentMaxLength {
+		s.renderErrorPage(w, r, http.StatusBadRequest, fmt.Sprintf(
+			"Comentário muito longo: o limite é de %d caracteres. Volte à página anterior e encurte o texto.",
+			models.CommentMaxLength,
+		))
 		return
 	}
 
@@ -41,7 +53,8 @@ func (s *Server) handleComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.db.Create(&comment).Error; err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
+		logrus.Printf("Error saving comment: %v", err)
+		s.renderErrorPage(w, r, http.StatusInternalServerError, "Não foi possível salvar o comentário")
 		return
 	}
 
